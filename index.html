@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Invoice Hadinera</title>
+
+<style>
+* { box-sizing: border-box; }
+
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f2f4f7;
+    padding: 15px;
+}
+
+.container {
+    max-width: 900px;
+    margin: auto;
+}
+
+.card {
+    background: #fff;
+    padding: 20px;
+    border-radius: 16px;
+    box-shadow: 0 8px 20px rgba(0,0,0,.08);
+    margin-bottom: 20px;
+}
+
+h2 {
+    text-align: center;
+    margin-bottom: 15px;
+}
+
+input, select {
+    width: 100%;
+    padding: 12px;
+    margin: 8px 0;
+    border-radius: 10px;
+    border: 1px solid #ccc;
+    font-size: 14px;
+}
+
+button {
+    width: 100%;
+    padding: 14px;
+    margin-top: 10px;
+    border: none;
+    border-radius: 12px;
+    background: #111827;
+    color: #fff;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+button:active {
+    opacity: .9;
+}
+
+.invoice {
+    display: none;
+}
+
+.info p {
+    margin: 4px 0;
+    font-size: 14px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+}
+
+th, td {
+    border: 1px solid #000;
+    padding: 8px;
+    text-align: center;
+    font-size: 14px;
+}
+
+.footer {
+    margin-top: 15px;
+    font-size: 14px;
+}
+
+.action {
+    display: flex;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.action button {
+    flex: 1;
+}
+
+@media print {
+    body { background:#fff; }
+    .form, .action { display:none; }
+    .card { box-shadow:none; }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<!-- FORM -->
+<div class="card form">
+    <h2>Invoice Hadinera.com</h2>
+
+    <input type="number" id="custNo" placeholder="No Invoice (isi angka saja)">
+    <input type="text" id="nama" placeholder="Nama Customer">
+    <input type="text" id="wa" placeholder="No WhatsApp (contoh: 0812...)">
+    <input type="text" id="tema" placeholder="Tema">
+
+    <select id="status" onchange="statusPembayaran">
+        <option value="">--Status Pembayaran--</option>
+        <option value="Lunas">Lunas</option>
+        <option value="DP">DP</option>
+    </select>
+
+    <select id="paket" onchange="setHarga()">
+        <option value="">-- Pilih Paket --</option>
+        <option value="Basic">Basic</option>
+        <option value="Premium">Premium</option>
+        <option value="Exclusive">Exclusive</option>
+    </select>
+
+    <input type="number" id="disc" placeholder="Diskon (Rp)">
+    <input type="number" id="harga" placeholder="Harga" readonly>
+
+    <button onclick="generateInvoice()">Generate Invoice</button>
+</div>
+
+<!-- HASIL INVOICE -->
+<div class="card invoice" id="invoice">
+    <div class="info">
+        <p><b>No Invoice:</b> <span id="noInvoice"></span></p>
+        <p><b>Tanggal:</b> <span id="tanggal"></span></p>
+    </div>
+
+    <div class="info">
+        <p><b>Website:</b> hadinera.com</p>
+        <p><b>WhatsApp:</b> 0851-7967-9541</p>
+    </div>
+
+    <hr>
+
+    <div class="info">
+        <p><b>Customer</b></p>
+        <p>Nama: <span id="outNama"></span></p>
+        <p>WA: <span id="outWA"></span></p>
+    </div>
+
+    <table>
+        <tr>
+            <th>Tema</th>
+            <th>Qty</th>
+            <th>Harga</th>
+            <th>Disc</th>
+            <th>Status</th>
+            <th>Total</th>
+        </tr>
+        <tr>
+            <td id="outTema"></td>
+            <td>1</td>
+            <td id="outHarga"></td>
+            <td id="outDisc"></td>
+            <td id="outStatus"></td>
+            <td id="outTotal"></td>
+        </tr>
+    </table>
+
+    <div class="footer">
+        <p><b>BCA:</b> 129-084-0348 / Rahmat Kristian H</p>
+        <p><b>DANA:</b> 0858-6476-1493 / Rahmat Kristian H</p>
+        <tr></tr>
+        <p><b>Catatan:</b> Jika sudah melakukan pembayaran, mohon konfirmasi melalui WhatsApp</p>
+    </div>
+
+    <div class="action">
+        <button onclick="exportPDF()">Export PDF</button>
+        <button onclick="kirimWA()">Kirim WA</button>
+    </div>
+</div>
+
+</div>
+
+<script>
+function setHarga() {
+    const paket = document.getElementById("paket").value;
+    const harga = document.getElementById("harga");
+
+    if (paket === "Basic") harga.value = 55000;
+    else if (paket === "Premium") harga.value = 70000;
+    else if (paket === "Exclusive") harga.value = 99000;
+    else harga.value = "";
+}
+
+function generateInvoice() {
+    const custNo = document.getElementById("custNo").value;
+    if (!custNo) {
+        alert("No invoice wajib diisi");
+        return;
+    }
+
+    const now = new Date();
+    const invoice =
+        "c" +
+        custNo.toString().padStart(2, "0") +
+        now.getDate().toString().padStart(2, "0") +
+        (now.getMonth()+1).toString().padStart(2, "0") +
+        now.getFullYear().toString().slice(-2);
+
+    const harga = Number(document.getElementById("harga").value);
+    const disc = Number(document.getElementById("disc").value || 0);
+    const total = harga - disc;
+
+    document.getElementById("noInvoice").innerText = invoice;
+    document.getElementById("tanggal").innerText =
+        now.toLocaleDateString("id-ID", { day:"numeric", month:"long", year:"numeric" });
+
+    document.getElementById("outNama").innerText = document.getElementById("nama").value;
+    document.getElementById("outWA").innerText = document.getElementById("wa").value;
+    document.getElementById("outTema").innerText =
+        document.getElementById("tema").value + " - " + document.getElementById("paket").value;
+
+    document.getElementById("outHarga").innerText = "Rp" + harga.toLocaleString("id-ID");
+    document.getElementById("outDisc").innerText = "Rp" + disc.toLocaleString("id-ID");
+    document.getElementById("outStatus").innerText = document.getElementById("status").value;
+    document.getElementById("outTotal").innerText = "Rp" + total.toLocaleString("id-ID");
+
+    document.getElementById("invoice").style.display = "block";
+}
+
+function exportPDF() {
+    const inv = document.getElementById("noInvoice").innerText;
+    const nama = document.getElementById("outNama").innerText.replace(/\s+/g,"_");
+    const titleBackup = document.title;
+
+    document.title = inv + "_" + nama + "_hadinera";
+    window.print();
+
+    setTimeout(() => document.title = titleBackup, 500);
+}
+
+function kirimWA() {
+    const wa = document.getElementById("outWA").innerText.replace(/^0/, "62");
+    const nama = document.getElementById("outNama").innerText;
+    const inv = document.getElementById("noInvoice").innerText;
+    const total = document.getElementById("outTotal").innerText;
+
+    const pesan =
+`Halo Kak ${nama}
+
+Berikut invoice dari Hadinera:
+No Invoice: ${inv}
+Total: ${total}
+
+Terima kasih 🙏`;
+
+    window.open(
+        "https://wa.me/" + wa + "?text=" + encodeURIComponent(pesan),
+        "_blank"
+    );
+}
+</script>
+
+</body>
+</html>
